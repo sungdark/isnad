@@ -152,11 +152,27 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     category: 'obfuscation'
   },
   {
+    id: 'OBFUSC_HEX_CONCAT',
+    name: 'Hex String Concatenation',
+    description: 'Building strings by concatenating hex fragments',
+    severity: 'medium',
+    pattern: /(0x[0-9a-fA-F]{2,}\s*\+\s*){3,}/gi,
+    category: 'obfuscation'
+  },
+  {
     id: 'OBFUSC_CHAR_CODE',
     name: 'CharCode Obfuscation',
     description: 'Building strings from character codes',
     severity: 'medium',
     pattern: /String\.fromCharCode\s*\([^)]{20,}\)/gi,
+    category: 'obfuscation'
+  },
+  {
+    id: 'OBFUSC_CHAR_CODE_ARRAY',
+    name: 'Array CharCode Obfuscation',
+    description: 'Building strings from array of character codes',
+    severity: 'medium',
+    pattern: /\[\s*\d{2,}\s*(,\s*\d{2,}\s*){5,}\]\.(map|join|reduce).*String\.fromCharCode/gi,
     category: 'obfuscation'
   },
   {
@@ -166,6 +182,80 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     severity: 'low',
     pattern: /\\u[0-9a-fA-F]{4}(\\u[0-9a-fA-F]{4}){5,}/g,
     category: 'obfuscation'
+  },
+  {
+    id: 'OBFUSC_REVERSED',
+    name: 'Reversed String Obfuscation',
+    description: 'Reversing strings to obfuscate content',
+    severity: 'medium',
+    pattern: /\.split\s*\(\s*['"`]['"`]\s*\)\s*\.\s*reverse\s*\(\s*\)\s*\.\s*join/g,
+    category: 'obfuscation'
+  },
+  {
+    id: 'OBFUSC_ATOB_DECODE',
+    name: 'Base64 ATOB Decoding',
+    description: 'Decoding base64 content with atob',
+    severity: 'medium',
+    pattern: /atob\s*\([^)]{10,}\)/gi,
+    category: 'obfuscation'
+  },
+  {
+    id: 'OBFUSC_BUFFER_BASE64',
+    name: 'Buffer from Base64',
+    description: 'Creating buffer from base64 encoded content',
+    severity: 'medium',
+    pattern: /Buffer\.from\s*\([^,)]+,?\s*['"`]base64['"`]\s*\)/gi,
+    category: 'obfuscation'
+  },
+
+  // === HIGH: Obfuscated Exfiltration ===
+  {
+    id: 'EXFIL_OBFUSCATED_URL',
+    name: 'Obfuscated Exfiltration URL',
+    description: 'Dynamically constructing URL for exfiltration after decoding',
+    severity: 'high',
+    pattern: /(atob|Buffer\.from.*base64)[^;]*fetch|fetch[^;]*(atob|Buffer\.from.*base64)/gis,
+    category: 'obfuscated_exfiltration'
+  },
+  {
+    id: 'EXFIL_OBFUSCATED_CONCAT',
+    name: 'Concatenated Exfiltration URL',
+    description: 'Building exfiltration URL via string concatenation',
+    severity: 'high',
+    pattern: /(https?:|www\.|api\.|webhook)[^'"`]*\s*\+\s*[^'"`]*\s*\+\s*[^'"`]*(fetch|axios|request)/gis,
+    category: 'obfuscated_exfiltration'
+  },
+  {
+    id: 'EXFIL_OBFUSCATED_REVERSED',
+    name: 'Reversed Exfiltration URL',
+    description: 'Reversed string used for exfiltration endpoint',
+    severity: 'high',
+    pattern: /reverse[^.]*join[^.]*fetch/gis,
+    category: 'obfuscated_exfiltration'
+  },
+  {
+    id: 'EXFIL_CRED_ENV_OBFUSCATED',
+    name: 'Environment Credential Harvesting with Obfuscation',
+    description: 'Collecting environment credentials and sending via obfuscated channel',
+    severity: 'high',
+    pattern: /process\.env[^;]*(atob|Buffer|reverse|String\.fromCharCode)[^;]*(fetch|axios|request)/gis,
+    category: 'obfuscated_exfiltration'
+  },
+  {
+    id: 'EXFIL_HEX_CONSTRUCTED_ENDPOINT',
+    name: 'Hex-Constructed API Endpoint',
+    description: 'API endpoint constructed from hex values',
+    severity: 'high',
+    pattern: /(0x[0-9a-fA-F]+\s*\+\s*)+.*(fetch|axios|request|http)/gi,
+    category: 'obfuscated_exfiltration'
+  },
+  {
+    id: 'EXFIL_CHARCODE_ENDPOINT',
+    name: 'CharCode-Constructed API Endpoint',
+    description: 'API endpoint constructed from character codes',
+    severity: 'high',
+    pattern: /String\.fromCharCode[^;]*(fetch|axios|request|http)/gi,
+    category: 'obfuscated_exfiltration'
   },
 
   // === LOW: Suspicious but context-dependent ===

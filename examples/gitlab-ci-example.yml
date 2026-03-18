@@ -1,0 +1,66 @@
+# Example GitLab CI configuration with ISNAD Scanner
+# Copy this to your project's .gitlab-ci.yml and adjust as needed
+
+stages:
+  - install
+  - build
+  - test
+  - security
+  - deploy
+
+# Example install stage
+install-dependencies:
+  stage: install
+  image: node:20-alpine
+  script:
+    - npm ci
+  cache:
+    paths:
+      - node_modules/
+
+# Example build stage
+build-project:
+  stage: build
+  image: node:20-alpine
+  script:
+    - npm run build
+  needs: [install-dependencies]
+
+# Example test stage
+run-tests:
+  stage: test
+  image: node:20-alpine
+  script:
+    - npm test
+  needs: [build-project]
+
+# Include the ISNAD Scanner template
+include:
+  - remote: 'https://raw.githubusercontent.com/counterspec/isnad/main/.gitlab-ci.yml'
+
+# Configure ISNAD scan
+isnad-scan:
+  stage: security
+  variables:
+    # Scan only AI skill files in your project
+    ISNAD_SCAN_TARGETS: "./skills/**/*.js ./plugins/**/*.js ./prompts/**/*.md"
+    # Fail the pipeline if critical severity issues are found
+    ISNAD_FAIL_ON_CRITICAL: "true"
+    # Output SARIF for GitLab Security Dashboard
+    ISNAD_OUTPUT_FORMAT: "sarif"
+  # Only run on main branch and merge requests
+  only:
+    - main
+    - merge_requests
+  # Wait for build to complete before scanning
+  needs: [build-project]
+
+# Example deploy stage
+deploy-production:
+  stage: deploy
+  script:
+    - echo "Deploying to production..."
+    # Your deployment commands here
+  only:
+    - main
+  needs: [run-tests, isnad-scan]

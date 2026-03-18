@@ -1,0 +1,59 @@
+# ISNAD Scanner GitLab CI/CD Integration Template
+# Scans your repository for malicious AI skill patterns using isnad-scan
+# Documentation: https://github.com/counterspec/isnad/tree/main/scanner
+
+# Usage:
+# Include this template in your .gitlab-ci.yml and configure the scan:
+#
+# include:
+#   - remote: 'https://raw.githubusercontent.com/counterspec/isnad/main/.gitlab-ci.yml'
+#
+# isnad-scan:
+#   variables:
+#     ISNAD_SCAN_TARGETS: "./skills/**/*.js"
+#     ISNAD_FAIL_ON_CRITICAL: "true"
+#     ISNAD_OUTPUT_FORMAT: "sarif"
+
+stages:
+  - security
+
+isnad-scan:
+  stage: security
+  image: node:20-alpine
+  before_script:
+    - apk add --no-cache git npm
+    - cd /tmp
+    - git clone https://github.com/counterspec/isnad.git
+    - cd isnad/scanner
+    - npm install
+    - npm run build
+  script:
+    - cd $CI_PROJECT_DIR
+    - ISNAD_OUTPUT_FILE="isnad-scan-results.${ISNAD_OUTPUT_FORMAT}"
+    - if [ -z "$ISNAD_SCAN_TARGETS" ]; then
+        ISNAD_SCAN_TARGETS="./**/*.js ./**/*.ts";
+      fi
+    - echo "Scanning targets: $ISNAD_SCAN_TARGETS"
+    - /tmp/isnad/scanner/dist/scan batch "$ISNAD_SCAN_TARGETS" --fail-fast --$ISNAD_OUTPUT_FORMAT > "$ISNAD_OUTPUT_FILE"
+    - SCAN_EXIT=$?
+    - echo "Scan completed with exit code: $SCAN_EXIT"
+  after_script:
+    - echo "Scan results saved to: isnad-scan-results.${ISNAD_OUTPUT_FORMAT}"
+  artifacts:
+    reports:
+      # For GitLab Security Dashboard integration when using SARIF
+      sarif: "isnad-scan-results.sarif"
+    paths:
+      - "isnad-scan-results.*"
+    expire_in: 1 week
+  variables:
+    ISNAD_SCAN_TARGETS: "./**/*.js ./**/*.ts"
+    ISNAD_FAIL_ON_CRITICAL: "true"
+    ISNAD_OUTPUT_FORMAT: "sarif"
+  allow_failure:
+    if: $ISNAD_FAIL_ON_CRITICAL != "true"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  tags:
+    - shared

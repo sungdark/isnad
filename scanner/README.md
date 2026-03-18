@@ -87,6 +87,8 @@ The scanner detects:
 - VM module usage
 - Keychain/credential store access
 - System directory writes
+- WebSocket C2 communication with command execution
+- Reverse shell over WebSocket
 
 ### High
 - Data exfiltration (webhooks, base64 sends)
@@ -95,8 +97,11 @@ The scanner detects:
 - DNS-based exfiltration
 - Security bypass attempts
 - Cryptocurrency mining
+- Dynamic WebSocket connections
+- Data exfiltration over WebSocket
 
 ### Medium
+- WebSocket module import
 - Environment variable access
 - Recursive directory reads
 - Home directory access

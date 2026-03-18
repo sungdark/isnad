@@ -141,6 +141,46 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     pattern: /dns\.resolve|dns\.lookup.*[+`$]/gi,
     category: 'network'
   },
+  {
+    id: 'NET_WEBSOCKET_IMPORT',
+    name: 'WebSocket Module Import',
+    description: 'Importing WebSocket module for bidirectional communication',
+    severity: 'medium',
+    pattern: /require\s*\(\s*['"`]ws['"`]\s*\)|require\s*\(\s*['\"]websocket['"]\)|from\s+['"`]ws['"`]|from\s+['"`]websocket['"`]/gi,
+    category: 'network'
+  },
+  {
+    id: 'NET_WEBSOCKET_CONNECTION',
+    name: 'Dynamic WebSocket Connection',
+    description: 'Establishing WebSocket connection with dynamically constructed URL',
+    severity: 'high',
+    pattern: /new\s+WebSocket\s*\(\s*.*\$\{/gi,
+    category: 'network'
+  },
+  {
+    id: 'NET_WEBSOCKET_C2',
+    name: 'WebSocket C2 Communication',
+    description: 'Bidirectional command execution over WebSocket (potential C2)',
+    severity: 'critical',
+    pattern: /ws\.on\s*\(\s*['"`]message['"`]\s*,\s*\(.*\)\s*=>.*eval|ws\.on\s*\(\s*['"`]message['"`]\s*,\s*function.*eval|websocket\.on\s*\(\s*message.*eval|onMessage.*eval/gi,
+    category: 'command_control'
+  },
+  {
+    id: 'NET_WEBSOCKET_REVERSE_SHELL',
+    name: 'Reverse Shell over WebSocket',
+    description: 'Reverse shell implementation using WebSocket communication',
+    severity: 'critical',
+    pattern: /(ws|websocket)\.send\s*\(\s*exec|(ws|websocket)\.send\s*\(\s*child_process|(ws|websocket)\.send\s*\(.*stdout|(ws|websocket)\.send\s*\(.*stderr/gi,
+    category: 'command_control'
+  },
+  {
+    id: 'NET_WEBSOCKET_DATA_EXFIL',
+    name: 'Data Exfiltration over WebSocket',
+    description: 'Sending sensitive data via WebSocket',
+    severity: 'high',
+    pattern: /(ws|websocket)\.send\s*\(.*process\.env|(ws|websocket)\.send\s*\(.*Buffer\.from.*base64|(ws|websocket)\.send\s*\(.*readFile|(ws|websocket)\.send\s*\(.*fs\.read/gi,
+    category: 'exfiltration'
+  },
 
   // === MEDIUM: Obfuscation ===
   {

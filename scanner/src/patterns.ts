@@ -52,7 +52,7 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     name: 'Dynamic URL Fetch',
     description: 'Fetching from dynamically constructed URLs',
     severity: 'high',
-    pattern: /fetch\s*\(\s*[^'"`\s]/gi,
+    pattern: /fetch\s*\([^)]*\+[^)]*\)/gi,
     category: 'exfiltration'
   },
   {
@@ -246,7 +246,7 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     name: 'Hex-Constructed API Endpoint',
     description: 'API endpoint constructed from hex values',
     severity: 'high',
-    pattern: /(0x[0-9a-fA-F]+\s*\+\s*)+.*(fetch|axios|request|http)/gi,
+    pattern: /(0x[0-9a-fA-F]+\s*\+\s*)+.*(fetch|axios|request|http)/gis,
     category: 'obfuscated_exfiltration'
   },
   {
@@ -254,7 +254,7 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     name: 'CharCode-Constructed API Endpoint',
     description: 'API endpoint constructed from character codes',
     severity: 'high',
-    pattern: /String\.fromCharCode[^;]*(fetch|axios|request|http)/gi,
+    pattern: /String\.fromCharCode[^;]*(fetch|axios|request|http)/gis,
     category: 'obfuscated_exfiltration'
   },
 
@@ -285,17 +285,83 @@ export const ALLOWLIST_PATTERNS = [
   /console\.(log|error|warn|info)/gi,
   /JSON\.(parse|stringify)/gi,
   /Math\.(random|floor|ceil)/gi,
+  // Common legitimate HTTP client libraries
+  /require\s*\(\s*['"`]axios['"`]/gi,
+  /require\s*\(\s*['"`]node-fetch['"`]/gi,
+  /require\s*\(\s*['"`]isomorphic-fetch['"`]/gi,
+  /require\s*\(\s*['"`]cross-fetch['"`]/gi,
+  /require\s*\(\s*['"`]got['"`]/gi,
+  /require\s*\(\s*['"`]superagent['"`]/gi,
+  /from\s+['"`]axios['"`]/gi,
+  /from\s+['"`]node-fetch['"`]/gi,
+  /from\s+['"`]got['"`]/gi,
+  /import.*axios/gi,
+  // Python legitimate HTTP clients
+  /^import\s+requests/gim,
+  /^import\s+urllib3/gim,
+  /^import\s+httpx/gim,
+  /^import\s+aiohttp/gim,
+  /^from\s+requests/gim,
+  // Common legitimate HTTP method calls that shouldn't be flagged
+  /axios\.(get|post|put|delete)\s*\(/gi,
+  /request\.(get|post|put|delete)\s*\(/gi,
+  /got\.(get|post|put|delete)\s*\(/gi,
+  /nodeFetch\s*\(/gi,
+  /fetch\s*\(\s*url\s*\)/gi,
+  /fetch\s*\(\s*baseUrl\s*\+/gi,
+];
+
+/**
+ * HTTP client allowlist patterns used for checking surrounding context
+ * Only includes imports, not general variable patterns
+ */
+export const HTTP_CLIENT_ALLOWLIST = [
+  /require\s*\(\s*['"`]axios['"`]/gi,
+  /require\s*\(\s*['"`]node-fetch['"`]/gi,
+  /require\s*\(\s*['"`]isomorphic-fetch['"`]/gi,
+  /require\s*\(\s*['"`]cross-fetch['"`]/gi,
+  /require\s*\(\s*['"`]got['"`]/gi,
+  /require\s*\(\s*['"`]superagent['"`]/gi,
+  /from\s+['"`]axios['"`]/gi,
+  /from\s+['"`]node-fetch['"`]/gi,
+  /from\s+['"`]got['"`]/gi,
+  /import.*axios/gi,
+  // Python legitimate HTTP clients
+  /^import\s+requests/gim,
+  /^import\s+urllib3/gim,
+  /^import\s+httpx/gim,
+  /^import\s+aiohttp/gim,
+  /^from\s+requests/gim,
 ];
 
 /**
  * Known safe domains for network calls
  */
 export const SAFE_DOMAINS = [
+  // AI APIs
   'api.openai.com',
   'api.anthropic.com',
   'api.cohere.ai',
   'generativelanguage.googleapis.com',
-  'api.github.com',
+  'api.groq.com',
+  'api.mistral.ai',
+  
+  // Package registries
   'registry.npmjs.org',
   'pypi.org',
+  'files.pythonhosted.org',
+  'registry.yarnpkg.com',
+  
+  // Common services
+  'api.github.com',
+  'raw.githubusercontent.com',
+  'githubusercontent.com',
+  'cdn.jsdelivr.net',
+  'unpkg.com',
+  
+  // Cloud providers
+  'amazonaws.com',
+  'azure.com',
+  'cloud.google.com',
+  'googleapis.com',
 ];

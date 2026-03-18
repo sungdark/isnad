@@ -2,7 +2,7 @@
  * ISNAD Scanner - Static Analysis Engine
  */
 
-import { DANGEROUS_PATTERNS, ALLOWLIST_PATTERNS, SAFE_DOMAINS, type Pattern } from './patterns.js';
+import { DANGEROUS_PATTERNS, ALLOWLIST_PATTERNS, HTTP_CLIENT_ALLOWLIST, SAFE_DOMAINS, type Pattern } from './patterns.js';
 import { createHash } from 'crypto';
 
 export interface Finding {
@@ -72,11 +72,34 @@ export function analyzeContent(content: string, resourceHash?: string): Analysis
       const contextLine = lines[lineNumber - 1] || '';
 
       // Check if this is in an allowlisted context
-      const isAllowlisted = ALLOWLIST_PATTERNS.some(allowPattern => 
+      let isAllowlisted = ALLOWLIST_PATTERNS.some(allowPattern => 
         allowPattern.test(contextLine)
       );
 
+      // Also check surrounding lines (imports in the same file for allowlisted clients)
+      let isInLegitimateClient = isAllowlisted;
       if (!isAllowlisted) {
+        // Check up to 20 lines before for allowlisted imports
+        const startLine = Math.max(0, lineNumber - 20);
+        const endLine = Math.min(lines.length, lineNumber);
+        const surroundingContent = lines.slice(startLine, endLine).join('\n');
+        isInLegitimateClient = HTTP_CLIENT_ALLOWLIST.some(allowPattern => 
+          allowPattern.test(surroundingContent)
+        );
+      }
+
+      // For EXFIL_FETCH_DYNAMIC, only flag if suspicious construction is present
+      let shouldFlag = !isInLegitimateClient;
+      if (shouldFlag && pattern.id === 'EXFIL_FETCH_DYNAMIC') {
+        // Extract the full match context
+        const fullMatch = content.substring(match.index, match.index + 100);
+        // Don't flag simple variable usage like fetch(url)
+        if (/fetch\s*\(\s*[a-z_][a-z0-9_]*\s*\)/i.test(fullMatch)) {
+          shouldFlag = false;
+        }
+      }
+
+      if (shouldFlag) {
         findings.push({
           patternId: pattern.id,
           name: pattern.name,

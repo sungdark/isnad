@@ -59,7 +59,7 @@ export function analyzeContent(content: string, resourceHash?: string): Analysis
   // Check each pattern
   for (const pattern of DANGEROUS_PATTERNS) {
     const regex = new RegExp(pattern.pattern.source, pattern.pattern.flags);
-    let match;
+    let match: RegExpExecArray | null;
 
     while ((match = regex.exec(content)) !== null) {
       // Find line number and column
@@ -71,10 +71,14 @@ export function analyzeContent(content: string, resourceHash?: string): Analysis
       // Get context (the line containing the match)
       const contextLine = lines[lineNumber - 1] || '';
 
-      // Check if this is in an allowlisted context
-      const isAllowlisted = ALLOWLIST_PATTERNS.some(allowPattern => 
-        allowPattern.test(contextLine)
-      );
+      // Check if this match is purely an allowlisted pattern
+      // Only suppress if the finding is exactly the allowlisted content, 
+      // not just that allowlisted content appears in it
+      const isAllowlisted = ALLOWLIST_PATTERNS.some(allowPattern => {
+        // Check if the entire match is just the allowlisted pattern
+        const allowMatches = [...match![0].matchAll(allowPattern)];
+        return allowMatches.some(am => am[0].length === match![0].length);
+      });
 
       if (!isAllowlisted) {
         findings.push({

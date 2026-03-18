@@ -162,7 +162,7 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     name: 'WebSocket C2 Communication',
     description: 'Bidirectional command execution over WebSocket (potential C2)',
     severity: 'critical',
-    pattern: /ws\.on\s*\(\s*['"`]message['"`]\s*,\s*\(.*\)\s*=>.*eval|ws\.on\s*\(\s*['"`]message['"`]\s*,\s*function.*eval|websocket\.on\s*\(\s*message.*eval|onMessage.*eval/gi,
+    pattern: /ws\.on\s*\(\s*['"`]message['"`]\s*,\s*(?:\([^)]*\)|function)\s*=>?[\s\S]*eval|websocket\.on\s*\([^)]*message[^)]*[\s\S]*eval|onMessage[^)]*[\s\S]*eval/gi,
     category: 'command_control'
   },
   {
@@ -178,7 +178,7 @@ export const DANGEROUS_PATTERNS: Pattern[] = [
     name: 'Data Exfiltration over WebSocket',
     description: 'Sending sensitive data via WebSocket',
     severity: 'high',
-    pattern: /(ws|websocket)\.send\s*\(.*process\.env|(ws|websocket)\.send\s*\(.*Buffer\.from.*base64|(ws|websocket)\.send\s*\(.*readFile|(ws|websocket)\.send\s*\(.*fs\.read/gi,
+    pattern: /(ws|websocket)\.send\s*\([^)]*process\.env|(ws|websocket)\.send\s*\([^)]*Buffer\.from[^)]*base64|(ws|websocket)\.send\s*\([^)]*readFile|(ws|websocket)\.send\s*\([^)]*fs\.read/gi,
     category: 'exfiltration'
   },
 
